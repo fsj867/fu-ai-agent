@@ -1,0 +1,10 @@
+//接口文档
+http://localhost:8123/api/doc.html
+//依赖查询
+mvn dependency:tree
+//启动redis
+redis-server.exe redis.windows.conf
+//postgresql
+密码: 123456
+//启动ES
+elasticsearch.bat
