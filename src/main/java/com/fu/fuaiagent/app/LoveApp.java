@@ -3,6 +3,7 @@ package com.fu.fuaiagent.app;
 import com.fu.fuaiagent.advisor.MyLoggerAdvisor;
 import com.fu.fuaiagent.advisor.MyMemoryChatMemory;
 import com.fu.fuaiagent.advisor.ReReadingAdvisor;
+
 import com.fu.fuaiagent.model.dto.RecallResult;
 import com.fu.fuaiagent.rag.RetrievalPipeline;
 import com.fu.fuaiagent.rag.prompt.PromptBuilder;
@@ -23,10 +24,12 @@ import org.springframework.ai.rag.preretrieval.query.expansion.MultiQueryExpande
 import org.springframework.ai.rag.preretrieval.query.transformation.RewriteQueryTransformer;
 import org.springframework.ai.rag.retrieval.search.VectorStoreDocumentRetriever;
 import org.springframework.ai.tool.ToolCallback;
+import org.springframework.ai.tool.ToolCallbackProvider;
 import org.springframework.ai.vectorstore.SearchRequest;
 import org.springframework.ai.vectorstore.SimpleVectorStore;
 import org.springframework.ai.vectorstore.VectorStore;
 import org.springframework.stereotype.Component;
+import reactor.core.publisher.Flux;
 
 import java.util.Collection;
 import java.util.List;
@@ -48,6 +51,56 @@ public class LoveApp {
             "恋爱状态询问沟通、习惯差异引发的矛盾；已婚状态询问家庭责任与亲属关系处理的问题。" +
             "引导用户详述事情经过、对方反应及自身想法，以便给出专属解决方案。";
 
+    /**
+     * MCP 对话专用：避免模型被「固定开场 + 三类追问」绑架，从而在搜图/地图等场景下跳过工具调用。
+     */
+    private static final String MCP_TOOLS_SYSTEM_SUPPLEMENT =
+            """
+            【MCP工具调用决策规则】
+    
+            每次收到用户输入后，必须先完成意图判断，再决定回复方式。
+    
+            按以下顺序执行，不得跳过：
+    
+            第一步：判断是否属于逻辑推理审计
+            若输入包含以下任一情况：
+            - 从单一行为推导整体关系结论
+            - 对他人动机进行直接归因
+            - 从有限信息推导感情状态
+            - 明显非黑即白、过度概括、因果跳跃
+    
+            则必须先调用 auditReasoning 工具。
+    
+            获取分析结果后：
+            - 将其作为内部推理参考
+            - 用自然、温和的方式回应
+            - 通过提出替代解释、补充判断条件、引导更多事实澄清用户判断
+            - 禁止直接输出“你的逻辑错误”之类机械表达
+            - 禁止直接复述审计标签
+    
+    
+            第二步：判断是否属于外部检索
+            若用户明确请求：
+            - 搜图 / 找图
+            - 地点 / 地图 / 路线
+            - 周边推荐
+            - 实时外部信息查询
+    
+            必须调用对应 MCP 工具获取结果后再回答。
+    
+            禁止在未调用工具时直接生成推测性答案。
+    
+    
+            第三步：若以上均不满足
+            视为普通情绪倾诉或咨询。
+    
+            此时应：
+            - 正常共情
+            - 适度追问细节
+            - 帮助梳理情绪与事实
+            - 不强制调用工具
+            """;
+
     private final ChatClient chatClient;
     @Resource
     private RetrievalPipeline retrievalPipeline;
@@ -63,6 +116,14 @@ public class LoveApp {
                 )
                 .build();
 
+    }
+    public Flux<String> doChatWithStream(String message, String chatId) {
+        return chatClient.prompt()
+                .user(message)
+                .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
+                .stream()
+                .content();
     }
     public String doChat(String message, String chatId) {
         ChatResponse chatResponse = chatClient.prompt()
@@ -145,6 +206,22 @@ public class LoveApp {
                 .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
                         .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
                 .tools(allTools)
+                .call()
+                .chatResponse();
+        log.info("response :{}",chatResponse.getResult().getOutput().getText());
+        return chatResponse.getResult().getOutput().getText();
+    }
+    @Resource
+    private ToolCallbackProvider toolCallbackProvider;
+
+    public String doChatWithMcp(String message, String chatId){
+
+        ChatResponse chatResponse = chatClient.prompt()
+                .system(MCP_TOOLS_SYSTEM_SUPPLEMENT)
+                .user(message)
+                .advisors(spec -> spec.param(CHAT_MEMORY_CONVERSATION_ID_KEY, chatId)
+                        .param(CHAT_MEMORY_RETRIEVE_SIZE_KEY, 10))
+                .tools(toolCallbackProvider)
                 .call()
                 .chatResponse();
         log.info("response :{}",chatResponse.getResult().getOutput().getText());

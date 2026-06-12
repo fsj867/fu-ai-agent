@@ -26,7 +26,7 @@ public class RetrievalPipeline {
         List<RecallResult> keywordResults = keywordRecallService.recall(query); // ES关键词检索
         List<RecallResult> vectorResults = vectorRecallService.recall(query); // 向量检索
         List<RecallResult> fusionResults = fusionService.fusion(keywordResults, vectorResults); // 融合
-        List<RecallResult> rerankResults = rerankService.rerank(fusionResults); // 重排
+        List<RecallResult> rerankResults = rerankService.rerank(fusionResults, query); // 重排
         rerankResults.forEach(r -> {
             double finalScore =
                     (r.getScore() == null ? 0 : r.getScore()) * 0.3

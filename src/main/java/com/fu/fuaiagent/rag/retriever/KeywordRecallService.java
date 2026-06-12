@@ -40,7 +40,7 @@ public class KeywordRecallService {
                             "tag", loveDocument.getTag()
                     ))
                     .build();
-            double normalizedScore = Math.tanh(hit.getScore());
+            double normalizedScore = hit.getScore() / (hit.getScore() + 1.0);
             return RecallResult.builder()
                     .document(document)
                     .recallType("es")

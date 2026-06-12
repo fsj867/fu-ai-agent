@@ -2,6 +2,7 @@ package com.fu.fuaiagent;
 
 import cn.hutool.core.util.RandomUtil;
 import com.fu.fuaiagent.app.LoveApp;
+import com.fu.fuaiagent.app.agent.FuAgent;
 import com.fu.fuaiagent.model.dto.RecallResult;
 import com.fu.fuaiagent.rag.retriever.VectorRecallService;
 import jakarta.annotation.Resource;
@@ -109,6 +110,45 @@ public class LoveAppTest {
     private void testMessage(String message) {
         String chatId = UUID.randomUUID().toString();
         String answer = loveApp.doChatWithTools(message, chatId);
+        Assertions.assertNotNull(answer);
+    }
+    @Test
+    void doChatWithMcp() {
+        String chatId = UUID.randomUUID().toString();
+        // 测试地图 MCP
+        String message = "我的另一半居住在上海静安区，请帮我找到 5 公里内合适的约会地点";
+        String answer =  loveApp.doChatWithMcp(message, chatId);
+    }
+    @Test
+    void doChatWithMcp1() {
+        String chatId = UUID.randomUUID().toString();
+        // 测试图片搜索 MCP
+        String message = "帮我搜索一些哄另一半开心的图片";
+        String answer =  loveApp.doChatWithMcp(message, chatId);
+        System.out.println(answer);
+        Assertions.assertNotNull(answer);
+    }
+    @Test
+    void doChatWithMcp2() {
+        String chatId = UUID.randomUUID().toString();
+        //测试逻辑判断 MCP
+        String message = "我对象不理我，所以他不爱我了";
+        String answer =  loveApp.doChatWithMcp(message, chatId);
+        System.out.println(answer);
+        Assertions.assertNotNull(answer);
+    }
+    @Resource
+    private FuAgent fuAgent;
+    @Test
+    void doChatWithFuAgent() {
+        String chatId = UUID.randomUUID().toString();
+        String userPrompt = """
+                我的另一半住在上海静安区，请帮我找到5公里内的约会地点，
+                并结合一些相关的网络图片，指定一个约会计划，
+                以 PDF 格式输出。
+                """;
+        String answer = fuAgent.run(userPrompt);
+        System.out.println(answer);
         Assertions.assertNotNull(answer);
     }
 

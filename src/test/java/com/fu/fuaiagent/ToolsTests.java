@@ -7,6 +7,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.UUID;
+
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 
 @SpringBootTest
@@ -36,5 +38,7 @@ public class ToolsTests {
             String s = tool.searchWeb("如何提高魅力");
             System.out.println(s);
         }
+
+
 
 }

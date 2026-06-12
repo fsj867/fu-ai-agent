@@ -3,6 +3,7 @@ application-local.yml
 tmp
 HELP.md
 target/
+mcp-servers.json
 .mvn/wrapper/maven-wrapper.jar
 !**/src/main/**/target/
 !**/src/test/**/target/

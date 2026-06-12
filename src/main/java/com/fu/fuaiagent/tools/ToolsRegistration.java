@@ -23,12 +23,14 @@ public class ToolsRegistration {
         ResourceDownloadTool resourceDownloadTool = new ResourceDownloadTool(); // 资源下载工具
         WebScrapingTool webScrapingTool = new WebScrapingTool(); // 网页爬取工具
         WebSearchTool webSearchTool = new WebSearchTool(apiKey); // 百度搜索工具
+        TerminateTool terminateTool = new TerminateTool(); // 终止工具
         return ToolCallbacks.from(
                 fileOperationTool,
                 pdfGenerationTool,
                 resourceDownloadTool,
                 webScrapingTool,
-                webSearchTool
+                webSearchTool,
+                terminateTool
         );
     }
 }

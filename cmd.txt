@@ -8,3 +8,5 @@ redis-server.exe redis.windows.conf
 密码: 123456
 //启动ES
 elasticsearch.bat
+swagger
+http://localhost:8123/api/doc.html#/home
