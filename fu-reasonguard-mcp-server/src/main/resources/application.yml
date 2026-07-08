@@ -1,0 +1,7 @@
+spring:
+  application:
+    name: fu-reasonguard-mcp-server
+  profiles:
+    active: stdio,local
+server:
+  port: 8128

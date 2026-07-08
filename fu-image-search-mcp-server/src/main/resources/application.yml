@@ -1,0 +1,7 @@
+spring:
+    application:
+        name: fu-image-search-mcp-server
+    profiles:
+        active: stdio,local
+server:
+    port: 8127
